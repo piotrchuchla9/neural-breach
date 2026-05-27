@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://mapscreen"]
+
+[ext_resource type="Script" path="res://scripts/MapScreen.gd" id="1_mapscreen"]
+
+[node name="MapScreen" type="Node2D"]
+script = ExtResource("1_mapscreen")

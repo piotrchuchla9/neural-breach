@@ -1,0 +1,12 @@
+63f7b34db8d8cdea90c76aacccf841ec
+::res://::1779902177
+::res://scenes/::1779901930
+Enemy.tscn::PackedScene::-1::1779901930::0::1::::<><><>0<>0<><>::res://scripts/Enemy.gd
+Impulse.tscn::PackedScene::-1::1779901924::0::1::::<><><>0<>0<><>::res://scripts/Impulse.gd
+Main.tscn::PackedScene::-1::1779901919::0::1::::<><><>0<>0<><>::res://scripts/Main.gd
+Peg.tscn::PackedScene::-1::1779901927::0::1::::<><><>0<>0<><>::res://scripts/Peg.gd
+::res://scripts/::1779901995
+Enemy.gd::GDScript::885556891585114770::1779901995::0::1::::<>Node2D<><>0<>0<><>::
+Impulse.gd::GDScript::6155049461480402533::1779901972::0::1::::<>RigidBody2D<><>0<>0<><>::
+Main.gd::GDScript::7882813933142954248::1779901961::0::1::::<>Node2D<><>0<>0<><>::
+Peg.gd::GDScript::1506834409128891608::1779901979::0::1::::<>StaticBody2D<><>0<>0<><>::

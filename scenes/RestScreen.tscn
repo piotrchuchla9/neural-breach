@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://restscreen"]
+
+[ext_resource type="Script" path="res://scripts/RestScreen.gd" id="1_restscreen"]
+
+[node name="RestScreen" type="Node2D"]
+script = ExtResource("1_restscreen")
