@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" width="720" height="1280">
+  <rect width="720" height="1280" fill="#0F0303" />
+  <linearGradient id="loseGlow" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#FF2222" stop-opacity="0.2" />
+    <stop offset="100%" stop-color="#000000" stop-opacity="0.05" />
+  </linearGradient>
+  <rect width="720" height="1280" fill="url(#loseGlow)" />
+  <g fill="none" stroke="#FF2222" stroke-width="2" opacity="0.3">
+    <rect x="30" y="30" width="660" height="1220" stroke-dasharray="20,10" />
+    <line x1="30" y1="200" x2="690" y2="200" stroke-width="4" />
+    <line x1="30" y1="1080" x2="690" y2="1080" stroke-width="4" />
+  </g>
+  <g fill="#FF2222" opacity="0.15">
+    <rect x="60" y="230" width="600" height="4" />
+    <rect x="200" y="500" width="320" height="8" />
+    <rect x="120" y="800" width="480" height="3" />
+  </g>
+</svg>

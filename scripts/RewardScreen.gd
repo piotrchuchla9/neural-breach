@@ -8,8 +8,19 @@ const DECK_MAX := 5
 var _hovered := -1
 var _time := 0.0
 var _card_offsets: Array[float] = []
+var _bg_texture: Texture2D = null
+var _card_art: Dictionary = {}
 
 func _ready() -> void:
+	var bg_path := "res://assets/bg/bg_reward.svg"
+	if ResourceLoader.exists(bg_path):
+		_bg_texture = load(bg_path)
+	for prog: Dictionary in GameState.reward_choices:
+		var id: String = prog.get("id", "")
+		if id not in _card_art:
+			var p := "res://assets/cards/card_%s.svg" % id
+			if ResourceLoader.exists(p):
+				_card_art[id] = load(p)
 	_build_buttons()
 	var n := GameState.reward_choices.size()
 	_card_offsets.resize(n)
@@ -69,13 +80,17 @@ func _build_buttons() -> void:
 	add_child(skip_btn)
 
 func _pick(prog: Dictionary) -> void:
+	SoundManager.card_pick()
 	GameState.pick_reward(prog)
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 
 	# Background
-	draw_rect(Rect2(0, 0, 720, 1280), Color(0.02, 0.0, 0.08))
+	if _bg_texture != null:
+		draw_texture(_bg_texture, Vector2.ZERO)
+	else:
+		draw_rect(Rect2(0, 0, 720, 1280), Color(0.02, 0.0, 0.08))
 	for x in range(0, 721, 80):
 		draw_line(Vector2(x, 0), Vector2(x, 1280), Color(0.0, 1.0, 0.6, 0.04))
 	for y in range(0, 1281, 80):
@@ -120,24 +135,29 @@ func _draw() -> void:
 		# Top color bar
 		draw_rect(Rect2(cx, cy, CARD_W, 5), Color(pc.r, pc.g, pc.b, 0.9))
 
+		# Card art
+		var art: Texture2D = _card_art.get(prog.get("id", ""), null)
+		if art != null:
+			draw_texture_rect(art, Rect2(cx + 2, cy + 6, CARD_W - 4, 34), false)
+
 		# Border
 		var border_a := 0.6 + pulse * 0.4 if hover else 0.25
 		draw_rect(Rect2(cx, cy, CARD_W, CARD_H), Color(pc.r, pc.g, pc.b, border_a), false, 1.5)
 
 		# Program name
-		draw_string(font, Vector2(cx, cy + 40), prog.get("name", ""),
+		draw_string(font, Vector2(cx, cy + 58), prog.get("name", ""),
 			HORIZONTAL_ALIGNMENT_CENTER, CARD_W, 18, Color(pc.r, pc.g, pc.b))
 
 		# Divider
-		draw_line(Vector2(cx + 16, cy + 52), Vector2(cx + CARD_W - 16, cy + 52),
+		draw_line(Vector2(cx + 16, cy + 70), Vector2(cx + CARD_W - 16, cy + 70),
 			Color(pc.r, pc.g, pc.b, 0.3), 1.0)
 
 		# Stats
-		var sy := cy + 80.0
+		var sy := cy + 94.0
 		_card_stat(font, cx, sy,       "DMG",    "%d / hit" % prog.get("damage", 0), pc)
-		_card_stat(font, cx, sy + 42,  "SPEED",  "%.0f" % prog.get("speed", 0), pc)
-		_card_stat(font, cx, sy + 84,  "BOUNCE", "%.0f%%" % (prog.get("bounce", 0) * 100), pc)
-		_card_stat(font, cx, sy + 126, "GRAV",   "%.1f×" % prog.get("gravity_scale", 0), pc)
+		_card_stat(font, cx, sy + 40,  "SPEED",  "%.0f" % prog.get("speed", 0), pc)
+		_card_stat(font, cx, sy + 80,  "BOUNCE", "%.0f%%" % (prog.get("bounce", 0) * 100), pc)
+		_card_stat(font, cx, sy + 120, "GRAV",   "%.1f×" % prog.get("gravity_scale", 0), pc)
 
 		# Desc
 		draw_string(font, Vector2(cx, cy + CARD_H - 30),

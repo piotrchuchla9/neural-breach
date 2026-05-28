@@ -11,6 +11,9 @@ var _base_pos: Array[Vector2] = []
 var _time       := 0.0
 var _scroll_y   := 0.0
 var _max_scroll := 0.0
+var _bg_texture: Texture2D = null
+var _node_icons: Dictionary = {}
+var _relic_icons: Dictionary = {}
 
 var _drag_active      := false
 var _drag_start_y     := 0.0
@@ -26,6 +29,39 @@ func _ready() -> void:
 	var bottom := MAP_TOP + float(GameState.ROWS) * ROW_H + NODE_R + 20.0
 	_max_scroll = maxf(0.0, bottom - VH + 110.0)
 	_scroll_to_current()
+	_build_deck_button()
+	var bg_path := "res://assets/bg/bg_map.svg"
+	if ResourceLoader.exists(bg_path):
+		_bg_texture = load(bg_path)
+	for t: String in ["combat", "rest", "elite", "boss", "shop", "mystery"]:
+		var p := "res://assets/map/node_%s.svg" % t
+		if ResourceLoader.exists(p):
+			_node_icons[t] = load(p)
+	for r: Dictionary in RelicData.all():
+		var rid: String = r.get("id", "")
+		var p := "res://assets/relics/relic_%s.svg" % rid
+		if ResourceLoader.exists(p):
+			_relic_icons[rid] = load(p)
+
+func _build_deck_button() -> void:
+	var btn := Button.new()
+	btn.text = "DECK"
+	btn.size = Vector2(80, 30)
+	btn.position = Vector2(620, VH - 104)
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", Color(0.5, 0.55, 0.75))
+	btn.add_theme_color_override("font_hover_color", Color(0.75, 0.8, 1.0))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.05, 0.14)
+	style.border_color = Color(0.3, 0.35, 0.55, 0.5)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	btn.add_theme_stylebox_override("normal", style)
+	var hover := style.duplicate() as StyleBoxFlat
+	hover.border_color = Color(0.5, 0.55, 0.85, 0.8)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.pressed.connect(func(): Transition.fade_to("res://scenes/DeckScreen.tscn"))
+	add_child(btn)
 
 func _build_base_pos() -> void:
 	_base_pos.clear()
@@ -119,6 +155,7 @@ func _try_tap(tap_pos: Vector2) -> void:
 			continue
 		var r := BOSS_R if node["type"] == "boss" else NODE_R
 		if tap_pos.distance_to(_sp(i)) <= r + 14.0:
+			SoundManager.ui_tap()
 			GameState.enter_node(node["id"])
 			return
 
@@ -130,7 +167,10 @@ func _draw() -> void:
 	_draw_scrollbar()
 
 func _draw_bg() -> void:
-	draw_rect(Rect2(0, 0, 720, VH), Color(0.02, 0.0, 0.08))
+	if _bg_texture != null:
+		draw_texture(_bg_texture, Vector2.ZERO)
+	else:
+		draw_rect(Rect2(0, 0, 720, VH), Color(0.02, 0.0, 0.08))
 	var g := Color(0.0, 1.0, 0.6, 0.03)
 	for x in range(0, 721, 80):
 		draw_line(Vector2(x, 0), Vector2(x, VH), g)
@@ -174,10 +214,15 @@ func _draw_nodes() -> void:
 		draw_circle(pos, r, Color(c.r * 0.2, c.g * 0.2, c.b * 0.2, alpha))
 		_draw_ring(pos, r, c, 3.0 if available else 1.5)
 
-		var lbl: String = {"combat":"ATK","rest":"REST","elite":"ELIT","boss":"BOSS"}.get(node["type"],"?")
-		var fs := 20 if is_boss else 14
-		draw_string(font, pos + Vector2(-r * 0.62, 5), lbl,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, alpha))
+		var icon: Texture2D = _node_icons.get(node["type"], null)
+		if icon != null:
+			var ir := r * 0.9
+			draw_texture_rect(icon, Rect2(pos.x - ir, pos.y - ir, ir * 2.0, ir * 2.0), false, Color(1, 1, 1, alpha))
+		else:
+			var lbl: String = {"combat":"ATK","rest":"REST","elite":"ELIT","boss":"BOSS","shop":"SHOP","mystery":"???"}.get(node["type"],"?")
+			var fs := 20 if is_boss else 14
+			draw_string(font, pos + Vector2(-r * 0.62, 5), lbl,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, alpha))
 
 		# Current position marker
 		if node["id"] == GameState.current_node_id:
@@ -193,10 +238,12 @@ func _draw_ring(pos: Vector2, r: float, color: Color, w: float) -> void:
 
 func _node_color(type: String) -> Color:
 	match type:
-		"combat": return Color(1.0, 0.4, 0.1)
-		"rest":   return Color(0.2, 0.9, 0.3)
-		"elite":  return Color(0.8, 0.1, 0.9)
-		"boss":   return Color(1.0, 0.05, 0.4)
+		"combat":  return Color(1.0, 0.4, 0.1)
+		"rest":    return Color(0.2, 0.9, 0.3)
+		"elite":   return Color(0.8, 0.1, 0.9)
+		"boss":    return Color(1.0, 0.05, 0.4)
+		"shop":    return Color(1.0, 0.82, 0.0)
+		"mystery": return Color(0.55, 0.2, 0.9)
 	return Color(0.5, 0.5, 0.5)
 
 func _draw_hud() -> void:
@@ -224,9 +271,13 @@ func _draw_hud() -> void:
 	draw_rect(Rect2(bx, bb, bw * hp_r, bh), hc)
 	draw_rect(Rect2(bx, bb, bw, bh), Color(0.2, 0.5, 0.2), false, 1.0)
 
-	draw_string(font, Vector2(290, by + 22), "DECK: %d" % GameState.player_deck.size(),
+	var cur_row := 0
+	var cur_node := GameState.get_current_node()
+	if not cur_node.is_empty():
+		cur_row = int(cur_node.get("row", 0))
+	draw_string(font, Vector2(290, by + 22), "DECK: %d / 5" % GameState.player_deck.size(),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.5, 0.55, 0.75))
-	draw_string(font, Vector2(290, by + 42), "CLEARED: %d" % GameState.nodes_cleared,
+	draw_string(font, Vector2(290, by + 42), "FLOOR %d / %d" % [cur_row, GameState.ROWS],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.5, 0.55, 0.75))
 
 	# Relics
@@ -237,17 +288,21 @@ func _draw_hud() -> void:
 		var chip_y := float(by) + 58.0
 		draw_rect(Rect2(chip_x, chip_y, 24, 14), Color(rc.r * 0.12, rc.g * 0.12, rc.b * 0.12))
 		draw_rect(Rect2(chip_x, chip_y, 24, 14), Color(rc.r, rc.g, rc.b, 0.55), false, 1.0)
-		draw_string(font, Vector2(chip_x, chip_y + 11), str(relic.get("id", "?")).substr(0, 3).to_upper(),
-			HORIZONTAL_ALIGNMENT_CENTER, 24, 8, Color(rc.r, rc.g, rc.b))
+		var relic_icon: Texture2D = _relic_icons.get(relic.get("id", ""), null)
+		if relic_icon != null:
+			draw_texture_rect(relic_icon, Rect2(chip_x + 1, chip_y + 1, 22, 12), false)
+		else:
+			draw_string(font, Vector2(chip_x, chip_y + 11), str(relic.get("id", "?")).substr(0, 3).to_upper(),
+				HORIZONTAL_ALIGNMENT_CENTER, 24, 8, Color(rc.r, rc.g, rc.b))
 
 	# Legend
 	var lx := 16.0
-	var legend: Array[Array] = [["combat","ATK"],["rest","REST"],["elite","ELIT"],["boss","BOSS"]]
+	var legend: Array[Array] = [["combat","ATK"],["rest","REST"],["elite","ELIT"],["shop","SHOP"],["mystery","???"],["boss","BOSS"]]
 	for entry: Array in legend:
-		draw_circle(Vector2(lx + 8, float(by) + 72.0), 8.0, _node_color(str(entry[0])))
-		draw_string(font, Vector2(lx + 21, float(by) + 78.0), str(entry[1]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.7, 0.7, 0.85))
-		lx += 170.0
+		draw_circle(Vector2(lx + 8, float(by) + 72.0), 7.0, _node_color(str(entry[0])))
+		draw_string(font, Vector2(lx + 20, float(by) + 78.0), str(entry[1]),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.7, 0.85))
+		lx += 112.0
 
 	if not GameState.run_active:
 		draw_rect(Rect2(0, VH - 52, 720, 52), Color(0.05, 0.0, 0.0, 0.92))

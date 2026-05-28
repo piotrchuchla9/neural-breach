@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 50" width="180" height="50">
+  <defs>
+    <filter id="g"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="180" height="50" fill="#06060c" />
+  <g fill="none" stroke="#E5D900" stroke-width="3" stroke-linecap="round" filter="url(#g)">
+    <rect x="30" y="18" width="30" height="14" rx="7" />
+    <rect x="52" y="18" width="30" height="14" rx="7" transform="rotate(15 67 25)" />
+    <rect x="74" y="18" width="30" height="14" rx="7" />
+    <rect x="96" y="18" width="30" height="14" rx="7" transform="rotate(-15 111 25)" />
+    <rect x="118" y="18" width="30" height="14" rx="7" />
+  </g>
+</svg>

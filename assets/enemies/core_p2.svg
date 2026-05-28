@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+  <polygon points="135,80 105.9,85.2 130.8,101.1 102.1,95.5 118.9,118.9 95.5,102.1 101.1,130.8 85.2,105.9 80,135 74.8,105.9 58.9,130.8 64.5,102.1 41.1,118.9 57.9,95.5 29.2,101.1 54.1,85.2 25,80 54.1,74.8 29.2,58.9 57.9,64.5 41.1,41.1 64.5,57.9 58.9,29.2 74.8,54.1 80,25 85.2,54.1 101.1,29.2 95.5,57.9 118.9,41.1 102.1,64.5 130.8,58.9 105.9,74.8" 
+           fill="none" stroke="#FF6100" stroke-width="4" filter="url(#glow)" />
+  <circle cx="80" cy="80" r="20" fill="none" stroke="#FF6100" stroke-width="2" stroke-dasharray="4,2" />
+</svg>

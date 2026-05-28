@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" width="720" height="1280">
+  <rect width="720" height="1280" fill="#020409" />
+  <linearGradient id="deckGlow" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#2266FF" stop-opacity="0.1" />
+    <stop offset="50%" stop-color="#000000" stop-opacity="0" />
+    <stop offset="100%" stop-color="#2266FF" stop-opacity="0.1" />
+  </linearGradient>
+  <rect width="720" height="1280" fill="url(#deckGlow)" />
+  <g stroke="#2266FF" stroke-width="1.5" opacity="0.3" fill="none">
+    <line x1="50" y1="350" x2="670" y2="350" />
+    <line x1="50" y1="700" x2="670" y2="700" />
+    <line x1="50" y1="1050" x2="670" y2="1050" />
+    <path d="M 50,330 L 50,350 L 70,350 M 670,330 L 670,350 L 650,350" />
+    <path d="M 50,680 L 50,700 L 70,700 M 670,680 L 670,700 L 650,700" />
+  </g>
+</svg>

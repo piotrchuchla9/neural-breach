@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 50" width="180" height="50">
+  <defs>
+    <filter id="g"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="180" height="50" fill="#06060c" />
+  <g fill="none" stroke="#66FF4D" stroke-width="2" filter="url(#g)">
+    <line x1="15" y1="25" x2="65" y2="25" stroke-width="3" />
+    <path d="M 65,25 L 145,8 M 65,25 L 155,25 M 65,25 L 145,42" />
+  </g>
+  <circle cx="65" cy="25" r="4" fill="#FFFFFF" filter="url(#g)" />
+</svg>

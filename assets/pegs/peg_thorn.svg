@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <filter id="glow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <circle cx="32" cy="32" r="16" fill="none" stroke="#CC14D9" stroke-width="3" filter="url(#glow)" />
+  <g fill="#CC14D9" filter="url(#glow)">
+    <polygon points="32,10 29,16 35,16" />
+    <polygon points="32,54 29,48 35,48" />
+    <polygon points="13,21 20,21 18,26" />
+    <polygon points="51,21 44,21 46,26" />
+    <polygon points="13,43 20,43 18,38" />
+    <polygon points="51,43 44,43 46,38" />
+  </g>
+</svg>

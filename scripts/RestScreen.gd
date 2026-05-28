@@ -11,9 +11,25 @@ var _selected_card_idx := -1
 var _time := 0.0
 var _option_buttons: Array[Button] = []
 var _card_buttons: Array[Button] = []
+var _option_offsets: Array[float] = [640.0, 640.0, 640.0]
+var _bg_texture: Texture2D = null
+var _card_art: Dictionary = {}
 
 func _ready() -> void:
+	var bg_path := "res://assets/bg/bg_rest.svg"
+	if ResourceLoader.exists(bg_path):
+		_bg_texture = load(bg_path)
+	for prog: Dictionary in GameState.player_deck:
+		var id: String = prog.get("id", "")
+		if id not in _card_art:
+			var p := "res://assets/cards/card_%s.svg" % id
+			if ResourceLoader.exists(p):
+				_card_art[id] = load(p)
 	_build_option_buttons()
+	for i in 3:
+		var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_method(func(v: float) -> void: _option_offsets[i] = v; queue_redraw(),
+			640.0, 0.0, 0.38).set_delay(i * 0.09)
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -103,7 +119,8 @@ func _pick_option(idx: int) -> void:
 	match idx:
 		0:
 			GameState.player_hp = mini(GameState.player_max_hp,
-				GameState.player_hp + int(GameState.player_max_hp * 0.30))
+				GameState.player_hp + int(GameState.player_max_hp * 0.35))
+			SoundManager.rest_heal()
 			GameState.complete_rest_node()
 		1:
 			var all_maxed := GameState.player_deck.all(
@@ -135,6 +152,7 @@ func _pick_card(idx: int) -> void:
 		GameState.complete_rest_node()
 
 func _apply_upgrade(upg: Dictionary) -> void:
+	SoundManager.card_pick()
 	var card: Dictionary = GameState.player_deck[_selected_card_idx]
 	match upg.get("type", ""):
 		"dmg":
@@ -157,7 +175,10 @@ func _apply_upgrade(upg: Dictionary) -> void:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	draw_rect(Rect2(0, 0, 720, 1280), Color(0.02, 0.0, 0.08))
+	if _bg_texture != null:
+		draw_texture(_bg_texture, Vector2.ZERO)
+	else:
+		draw_rect(Rect2(0, 0, 720, 1280), Color(0.02, 0.0, 0.08))
 	for x in range(0, 721, 80):
 		draw_line(Vector2(x, 0), Vector2(x, 1280), Color(0.0, 1.0, 0.6, 0.04))
 	for y in range(0, 1281, 80):
@@ -185,7 +206,7 @@ func _draw() -> void:
 
 func _draw_options(font: Font, pulse: float) -> void:
 	var options := [
-		{"label": "DEFRAG",   "sub": "Restore 30% max HP",                         "color": Color(0.2, 0.9, 0.3)},
+		{"label": "DEFRAG",   "sub": "Restore 35% max HP",                         "color": Color(0.2, 0.9, 0.3)},
 		{"label": "OPTIMIZE", "sub": "Upgrade a program  (max 2×)",                "color": Color(0.0, 0.85, 1.0)},
 		{"label": "PRUNE",    "sub": "Remove a program from deck",                  "color": Color(1.0, 0.4, 0.1)},
 	]
@@ -195,7 +216,7 @@ func _draw_options(font: Font, pulse: float) -> void:
 		var opt: Dictionary = options[i]
 		var hover := i == _hovered_opt
 		var ac: Color = opt["color"]
-		var x := 80.0; var y: float = oy[i]; var w := 560.0; var h := OPTION_H
+		var x := 80.0 + _option_offsets[i]; var y: float = oy[i]; var w := 560.0; var h := OPTION_H
 
 		var disabled := false
 		if i == 1:
@@ -254,15 +275,18 @@ func _draw_card_select(font: Font, pulse: float) -> void:
 				Color(pc.r, pc.g, pc.b, 0.1 + pulse * 0.07))
 		draw_rect(Rect2(cx, cy, cw, CARD_H), Color(0.04, 0.05, 0.14))
 		draw_rect(Rect2(cx, cy, cw, 4), Color(pc.r, pc.g, pc.b, 0.9))
+		var art: Texture2D = _card_art.get(prog.get("id", ""), null)
+		if art != null:
+			draw_texture_rect(art, Rect2(cx + 2, cy + 5, cw - 4, 26), false)
 		var border_a := 0.7 + pulse * 0.3 if (hover and not locked) else 0.2
 		draw_rect(Rect2(cx, cy, cw, CARD_H), Color(pc.r, pc.g, pc.b, border_a), false, 1.5)
 
-		draw_string(font, Vector2(cx, cy + 36), prog.get("name", ""),
+		draw_string(font, Vector2(cx, cy + 50), prog.get("name", ""),
 			HORIZONTAL_ALIGNMENT_CENTER, cw, 14, Color(pc.r, pc.g, pc.b))
-		draw_line(Vector2(cx + 10, cy + 46), Vector2(cx + cw - 10, cy + 46),
+		draw_line(Vector2(cx + 10, cy + 60), Vector2(cx + cw - 10, cy + 60),
 			Color(pc.r, pc.g, pc.b, 0.3), 1.0)
 
-		var sy := cy + 66.0
+		var sy := cy + 78.0
 		var lc := Color(0.5, 0.55, 0.75)
 		_mini_stat(font, cx, sy,      cw, "DMG",   "%d" % prog.get("damage", 0), pc, lc)
 		_mini_stat(font, cx, sy + 30, cw, "CD",    "%d" % prog.get("cooldown", 0), pc, lc)

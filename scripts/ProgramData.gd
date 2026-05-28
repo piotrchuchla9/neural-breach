@@ -5,8 +5,10 @@ static func starting_deck() -> Array[Dictionary]:
 
 static func all() -> Array[Dictionary]:
 	return [
-		by_id("ricochet"), by_id("drill"), by_id("fork"),
-		by_id("sniper"), by_id("pulse"), by_id("hammer"),
+		by_id("ricochet"), by_id("drill"),   by_id("fork"),
+		by_id("sniper"),   by_id("pulse"),   by_id("hammer"),
+		by_id("volt"),     by_id("nova"),    by_id("chain"),  by_id("scatter"),
+		by_id("virus"),    by_id("cryo"),    by_id("static"),
 	]
 
 static func by_id(id: String) -> Dictionary:
@@ -81,6 +83,83 @@ static func _pool() -> Array[Dictionary]:
 			"upgrades": [
 				[{"type": "dmg", "amount": 20}, {"type": "cd"}],
 				[{"type": "dmg", "amount": 20}, {"type": "gravity", "amount": -0.6}],
+			],
+		},
+		{
+			"id": "volt", "name": "VOLT.exe",
+			"desc": "Balanced\nno cooldown",
+			"color": Color(0.3, 0.9, 1.0),
+			"bounce": 0.72, "gravity_scale": 0.18, "speed": 860.0,
+			"damage": 15, "on_hit": "ricochet", "cooldown": 0,
+			"upgrades": [
+				[{"type": "dmg", "amount": 8}, {"type": "speed", "amount": 80.0}],
+				[{"type": "dmg", "amount": 8}, {"type": "bounce", "amount": 0.06}],
+			],
+		},
+		{
+			"id": "nova", "name": "NOVA.exe",
+			"desc": "70 dmg/hit\nCD:3",
+			"color": Color(1.0, 0.2, 0.6),
+			"bounce": 0.04, "gravity_scale": 2.2, "speed": 1200.0,
+			"damage": 70, "on_hit": "drill", "cooldown": 3,
+			"upgrades": [
+				[{"type": "dmg", "amount": 35}, {"type": "cd"}],
+				[{"type": "dmg", "amount": 35}, {"type": "speed", "amount": 150.0}],
+			],
+		},
+		{
+			"id": "chain", "name": "CHAIN.exe",
+			"desc": "Ultra fast\nmany hits  CD:0",
+			"color": Color(0.9, 0.85, 0.0),
+			"bounce": 0.93, "gravity_scale": 0.08, "speed": 1050.0,
+			"damage": 4, "on_hit": "ricochet", "cooldown": 0,
+			"upgrades": [
+				[{"type": "dmg", "amount": 2}, {"type": "speed", "amount": 100.0}],
+				[{"type": "dmg", "amount": 2}, {"type": "bounce", "amount": 0.03}],
+			],
+		},
+		{
+			"id": "scatter", "name": "SCATTER.exe",
+			"desc": "Splits into 3\nCD:1",
+			"color": Color(0.4, 1.0, 0.3),
+			"bounce": 0.80, "gravity_scale": 0.25, "speed": 720.0,
+			"damage": 8, "on_hit": "scatter", "cooldown": 1,
+			"upgrades": [
+				[{"type": "dmg", "amount": 4}, {"type": "cd"}],
+				[{"type": "dmg", "amount": 4}, {"type": "bounce", "amount": 0.07}],
+			],
+		},
+		{
+			"id": "virus", "name": "VIRUS.exe",
+			"desc": "Applies BURN\n+1 stack/hit  CD:0",
+			"color": Color(1.0, 0.45, 0.0),
+			"bounce": 0.76, "gravity_scale": 0.22, "speed": 820.0,
+			"damage": 10, "on_hit": "burn", "cooldown": 0,
+			"upgrades": [
+				[{"type": "dmg", "amount": 5}, {"type": "speed", "amount": 80.0}],
+				[{"type": "dmg", "amount": 5}, {"type": "bounce", "amount": 0.06}],
+			],
+		},
+		{
+			"id": "cryo", "name": "CRYO.exe",
+			"desc": "Applies FREEZE\nskips enemy turn  CD:1",
+			"color": Color(0.25, 0.75, 1.0),
+			"bounce": 0.82, "gravity_scale": 0.14, "speed": 740.0,
+			"damage": 8, "on_hit": "freeze", "cooldown": 1,
+			"upgrades": [
+				[{"type": "dmg", "amount": 5}, {"type": "cd"}],
+				[{"type": "dmg", "amount": 5}, {"type": "bounce", "amount": 0.07}],
+			],
+		},
+		{
+			"id": "static", "name": "STATIC.exe",
+			"desc": "Applies SLOW\n½ ATK for 2 turns  CD:1",
+			"color": Color(0.6, 0.5, 1.0),
+			"bounce": 0.62, "gravity_scale": 0.28, "speed": 860.0,
+			"damage": 18, "on_hit": "slow", "cooldown": 1,
+			"upgrades": [
+				[{"type": "dmg", "amount": 9}, {"type": "cd"}],
+				[{"type": "dmg", "amount": 9}, {"type": "speed", "amount": 90.0}],
 			],
 		},
 	]

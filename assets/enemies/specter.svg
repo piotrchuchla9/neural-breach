@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+  <polygon points="80,25 117.4,80 80,135 42.6,80" 
+           fill="none" stroke="#E54DB3" stroke-width="4" filter="url(#glow)" />
+  <g fill="#E54DB3" filter="url(#glow)">
+    <rect x="38" y="76" width="8" height="8" transform="rotate(45 42 80)" />
+    <rect x="114" y="76" width="8" height="8" transform="rotate(45 118 80)" />
+  </g>
+  <polygon points="80,45 96,80 80,115 64,80" fill="none" stroke="#E54DB3" stroke-width="1.5" stroke-dasharray="3,3" />
+</svg>

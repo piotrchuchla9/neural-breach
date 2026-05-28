@@ -25,6 +25,8 @@ var _shake_str := 0.0
 var _shake_time := 0.0
 var _damage_flash := 0.0
 var _sparks: Array[Dictionary] = []
+var _time := 0.0
+var _victory_flash := 0.0
 
 var _programs: Array[Dictionary] = []
 var _current_program: Dictionary
@@ -33,13 +35,23 @@ var _cooldown: Array[int] = []
 var _card_buttons: Array[Button] = []
 var _current_shot_is_first := false
 var _firewall_used := false
+var _shield_hp := 0
+var _first_attack_blocked := false
+var _chain_hits := 0
+var _dealt_damage_this_turn := false
+var _momentum_bonus_active := false
+var _amplify_bonus := 0
 
 var shots_label: Label
 var damage_label: Label
 var hp_label: Label
 var hint_label: Label
+var _bg_texture: Texture2D = null
 
 func _ready() -> void:
+	var bg_path := "res://assets/bg/bg_battle.svg"
+	if ResourceLoader.exists(bg_path):
+		_bg_texture = load(bg_path)
 	_programs = GameState.player_deck
 	_current_program_idx = 0
 	_current_program = _programs[0]
@@ -61,7 +73,9 @@ func _process(delta: float) -> void:
 	elif _camera and _camera.offset != Vector2.ZERO:
 		_camera.offset = Vector2.ZERO
 
-	_damage_flash = maxf(0.0, _damage_flash - delta * 4.0)
+	_time += delta
+	_damage_flash  = maxf(0.0, _damage_flash  - delta * 4.0)
+	_victory_flash = maxf(0.0, _victory_flash - delta * 1.8)
 
 	var i := _sparks.size() - 1
 	while i >= 0:
@@ -225,6 +239,25 @@ func _setup_pegs() -> void:
 	var rows := 7
 	var start_y := 300.0
 	var spacing_y := 100.0
+
+	var total_pegs := 0
+	for row in rows:
+		total_pegs += 6 if row % 2 == 0 else 5
+
+	var type_pool: Array[String] = []
+	var n_gold    := int(total_pegs * 0.15)
+	var n_bomb    := int(total_pegs * 0.10)
+	var n_thorn   := int(total_pegs * 0.06)
+	var n_amplify := maxi(1, int(total_pegs * 0.05))
+	for _i in n_gold:    type_pool.append("gold")
+	for _i in n_bomb:    type_pool.append("bomb")
+	for _i in n_thorn:   type_pool.append("thorn")
+	for _i in n_amplify: type_pool.append("amplify")
+	while type_pool.size() < total_pegs:
+		type_pool.append("normal")
+	type_pool.shuffle()
+
+	var peg_idx := 0
 	for row in rows:
 		var is_even := row % 2 == 0
 		var cols := 6 if is_even else 5
@@ -235,12 +268,16 @@ func _setup_pegs() -> void:
 			var peg = PEG_SCENE.instantiate()
 			peg.position = Vector2(start_x + col * spacing_x, start_y + row * spacing_y)
 			add_child(peg)
+			peg.call("set_type", type_pool[peg_idx])
+			peg_idx += 1
 
 func _spawn_enemy() -> void:
 	enemy = ENEMY_SCENE.instantiate()
-	enemy.position = Vector2(LAUNCH_X, 130)
+	enemy.position = Vector2(LAUNCH_X, -80)
 	enemy.died.connect(_on_enemy_died)
 	add_child(enemy)
+	var entry_tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	entry_tween.tween_property(enemy, "position:y", 130.0, 0.45)
 	var node := GameState.get_current_node()
 	enemy.configure(EnemyData.for_node_type(node.get("type", "combat"), node.get("row", 0)))
 
@@ -248,6 +285,12 @@ func _spawn_enemy() -> void:
 	if GameState.has_relic("heal_per_battle"):
 		GameState.player_hp = mini(GameState.player_max_hp,
 			GameState.player_hp + int(GameState.relic_value("heal_per_battle")))
+	# Relic: NULLIFIER gives shield at battle start
+	_shield_hp = int(GameState.relic_value("start_shield")) if GameState.has_relic("start_shield") else 0
+	_first_attack_blocked = false
+	_chain_hits = 0
+	_dealt_damage_this_turn = false
+	_momentum_bonus_active = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if game_state in ["victory", "game_over", "enemy_turn"]:
@@ -313,6 +356,8 @@ func _spawn_impulse(program: Dictionary) -> RigidBody2D:
 	impulse.peg_hit.connect(_on_peg_hit)
 	if program.get("on_hit") == "fork":
 		impulse.fork_requested.connect(_on_fork_requested)
+	if program.get("on_hit") == "scatter":
+		impulse.scatter_requested.connect(_on_scatter_requested)
 	impulse.finished.connect(_on_piece_finished)
 	return impulse
 
@@ -323,10 +368,25 @@ func _on_fork_requested(pos: Vector2, vel: Vector2) -> void:
 func _do_spawn_fork(pos: Vector2, vel: Vector2) -> void:
 	var fork_prog := _current_program.duplicate()
 	fork_prog["on_hit"] = "ricochet"
+	if GameState.has_relic("fork_bonus"):
+		fork_prog["damage"] = fork_prog.get("damage", 0) + int(GameState.relic_value("fork_bonus"))
 	var fork := _spawn_impulse(fork_prog)
 	fork.launch_with_velocity(pos, vel)
 
-func _on_peg_hit(peg: Node, base_damage: int) -> void:
+func _on_scatter_requested(pos: Vector2, vel1: Vector2, vel2: Vector2) -> void:
+	_active_impulse_count += 2
+	call_deferred("_do_spawn_scatter", pos, vel1, vel2)
+
+func _do_spawn_scatter(pos: Vector2, vel1: Vector2, vel2: Vector2) -> void:
+	for vel: Vector2 in [vel1, vel2]:
+		var s_prog := _current_program.duplicate()
+		s_prog["on_hit"] = "ricochet"
+		if GameState.has_relic("fork_bonus"):
+			s_prog["damage"] = s_prog.get("damage", 0) + int(GameState.relic_value("fork_bonus"))
+		var s := _spawn_impulse(s_prog)
+		s.launch_with_velocity(pos, vel)
+
+func _on_peg_hit(peg: Node, base_damage: int, on_hit_type: String = "") -> void:
 	peg.on_hit()
 	var damage := base_damage
 
@@ -344,13 +404,48 @@ func _on_peg_hit(peg: Node, base_damage: int) -> void:
 		if hp_ratio < 0.30:
 			damage = int(float(damage) * GameState.relic_value("low_hp_mult"))
 
+	# Relic: CHIP — +1 DMG per peg hit accumulated this turn
+	if GameState.has_relic("chain_bonus"):
+		damage += _chain_hits * int(GameState.relic_value("chain_bonus"))
+	_chain_hits += 1
+
+	# Relic: MOMENTUM — bonus if dealt damage last turn
+	if _momentum_bonus_active and GameState.has_relic("momentum_bonus"):
+		damage += int(GameState.relic_value("momentum_bonus"))
+
+	# Relic: SCAVENGER — heal on hit
+	if GameState.has_relic("heal_on_hit"):
+		GameState.player_hp = mini(GameState.player_max_hp,
+			GameState.player_hp + int(GameState.relic_value("heal_on_hit")))
+
+	# Peg type effects
+	var peg_type: String = peg.call("get_type")
+	damage += _amplify_bonus
+	match peg_type:
+		"gold":
+			damage = int(float(damage) * 2.5)
+		"bomb":
+			damage = damage * 4
+			SoundManager.boss_phase()
+		"thorn":
+			damage = damage * 2
+			_deal_thorn_damage(5)
+		"amplify":
+			_amplify_bonus += 15
+			SoundManager.card_pick()
+
+	_dealt_damage_this_turn = true
 	total_damage += damage
 	if enemy:
 		enemy.take_damage(damage)
-	_spawn_damage_number(peg.global_position, damage)
-	_spawn_sparks(peg.global_position, _current_program.get("color", Color(0, 1, 0.78)))
-	_shake(4.0)
-	SoundManager.peg_hit()
+		SoundManager.enemy_dmg()
+		if on_hit_type in ["burn", "freeze", "slow"]:
+			enemy.call("apply_status", on_hit_type)
+	_spawn_damage_number(peg.global_position, damage, false, peg_type)
+	_spawn_sparks(peg.global_position, _peg_spark_color(peg_type))
+	_shake(4.0 if peg_type == "normal" else 7.0)
+	if peg_type != "bomb" and peg_type != "amplify":
+		SoundManager.peg_hit()
 	_update_ui()
 
 func _spawn_sparks(pos: Vector2, color: Color) -> void:
@@ -364,17 +459,78 @@ func _spawn_sparks(pos: Vector2, color: Color) -> void:
 			"life": randf_range(0.6, 1.0),
 		})
 
-func _spawn_damage_number(pos: Vector2, damage: int) -> void:
+func _spawn_damage_number(pos: Vector2, damage: int, is_burn: bool = false, peg_type: String = "normal") -> void:
 	var label := Label.new()
-	label.text = "-%d" % damage
-	label.position = pos + Vector2(randf_range(-18.0, 18.0), -24.0)
-	label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.1))
-	label.add_theme_font_size_override("font_size", 26)
+	label.position = pos + Vector2(randf_range(-20.0, 20.0), -24.0)
+	var fs: int
+	var color: Color
+	if is_burn:
+		label.text = "BURN -%d" % damage
+		fs = 20; color = Color(1.0, 0.52, 0.0)
+	elif peg_type == "gold":
+		label.text = "CRIT -%d" % damage
+		fs = 30; color = Color(1.0, 0.88, 0.0)
+	elif peg_type == "bomb":
+		label.text = "BOOM -%d" % damage
+		fs = 36; color = Color(1.0, 0.3, 0.05)
+	elif peg_type == "thorn":
+		label.text = "-%d" % damage
+		fs = 28; color = Color(0.85, 0.1, 0.9)
+	elif peg_type == "amplify":
+		label.text = "+AMP" if damage == 0 else "AMP -%d" % damage
+		fs = 22; color = Color(0.0, 1.0, 0.85)
+	elif damage >= 60:
+		label.text = "-%d" % damage
+		fs = 38; color = Color(1.0, 0.1, 0.1)
+	elif damage >= 30:
+		label.text = "-%d" % damage
+		fs = 30; color = Color(1.0, 0.45, 0.05)
+	elif damage >= 15:
+		label.text = "-%d" % damage
+		fs = 24; color = Color(1.0, 0.72, 0.1)
+	else:
+		label.text = "-%d" % damage
+		fs = 18; color = Color(1.0, 0.9, 0.7)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", fs)
 	add_child(label)
+	var rise := -65.0 - damage * 0.35
 	var tween := create_tween().set_parallel(true)
-	tween.tween_property(label, "position:y", label.position.y - 70.0, 0.75)
-	tween.tween_property(label, "modulate:a", 0.0, 0.75)
+	tween.tween_property(label, "position:y", label.position.y + rise, 0.85)
+	tween.tween_property(label, "modulate:a", 0.0, 0.85)
 	tween.chain().tween_callback(label.queue_free)
+
+func _deal_thorn_damage(amount: int) -> void:
+	if _shield_hp > 0:
+		var absorbed := mini(amount, _shield_hp)
+		amount -= absorbed
+		_shield_hp -= absorbed
+	if GameState.has_relic("dmg_reduction"):
+		amount = maxi(0, amount - int(GameState.relic_value("dmg_reduction")))
+	if amount <= 0:
+		return
+	GameState.player_hp = max(0, GameState.player_hp - amount)
+	_damage_flash = 0.4
+	_shake(6.0)
+	SoundManager.enemy_atk()
+	var label := Label.new()
+	label.text = "THORN -%d" % amount
+	label.position = Vector2(LAUNCH_X + randf_range(-30.0, 30.0), LAUNCH_Y - 50.0)
+	label.add_theme_color_override("font_color", Color(0.85, 0.1, 0.9))
+	label.add_theme_font_size_override("font_size", 22)
+	add_child(label)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(label, "position:y", label.position.y - 55.0, 0.7)
+	tw.tween_property(label, "modulate:a", 0.0, 0.7)
+	tw.chain().tween_callback(label.queue_free)
+
+func _peg_spark_color(peg_type: String) -> Color:
+	match peg_type:
+		"gold":    return Color(1.0, 0.88, 0.0)
+		"bomb":    return Color(1.0, 0.35, 0.05)
+		"thorn":   return Color(0.85, 0.1, 0.9)
+		"amplify": return Color(0.0, 1.0, 0.85)
+	return Color(0.0, 1.0, 0.78)
 
 func _on_piece_finished() -> void:
 	_active_impulse_count -= 1
@@ -404,7 +560,36 @@ func _do_enemy_attack() -> void:
 		_start_new_turn()
 		return
 
+	# Burn tick
+	var burn_dmg: int = enemy.call("tick_burn")
+	if burn_dmg > 0:
+		_spawn_damage_number(enemy.global_position + Vector2(0, -55), burn_dmg, true)
+		queue_redraw()
+		_update_ui()
+		if enemy.is_dead:
+			_on_enemy_died()
+			return
+
+	# Frozen — skip attack this turn
+	if enemy.call("is_frozen"):
+		enemy.call("consume_freeze")
+		queue_redraw()
+		_update_ui()
+		get_tree().create_timer(0.55).timeout.connect(_start_new_turn)
+		return
+
 	var dmg: int = enemy.perform_attack()
+
+	# Relic: AEGIS — first attack of battle deals 0
+	if dmg > 0 and GameState.has_relic("first_block") and not _first_attack_blocked:
+		dmg = 0
+		_first_attack_blocked = true
+
+	# Relic: NULLIFIER shield absorbs damage
+	if dmg > 0 and _shield_hp > 0:
+		var absorbed := mini(dmg, _shield_hp)
+		dmg -= absorbed
+		_shield_hp -= absorbed
 
 	# Relic: HARDENED reduces damage
 	if GameState.has_relic("dmg_reduction"):
@@ -439,12 +624,19 @@ func _start_new_turn() -> void:
 	shots_remaining = _max_shots()
 	total_damage = 0
 	game_state = "aiming"
+	_momentum_bonus_active = _dealt_damage_this_turn
+	_dealt_damage_this_turn = false
+	_chain_hits = 0
+	if enemy and not enemy.is_dead:
+		enemy.call("decrement_slow")
+	_amplify_bonus = 0
 	_set_cards_visible(true)
 	_update_card_styles()
 	_update_ui()
 
 func _on_enemy_died() -> void:
 	game_state = "victory"
+	_victory_flash = 1.0
 	SoundManager.victory()
 	_update_ui()
 	await get_tree().create_timer(1.5).timeout
@@ -483,6 +675,12 @@ func _draw() -> void:
 	var launch_pos := Vector2(LAUNCH_X, LAUNCH_Y)
 	var prog_color: Color = _current_program.get("color", Color(0, 1, 0.78))
 
+	# Background
+	if _bg_texture != null:
+		draw_texture(_bg_texture, Vector2.ZERO)
+	else:
+		draw_rect(Rect2(0, 0, VIEWPORT_W, VIEWPORT_H), Color(0.02, 0.0, 0.08))
+
 	# Subtle grid
 	var grid_color := Color(0.1, 0.3, 0.8, 0.06)
 	for x in range(0, VIEWPORT_W + 1, 80):
@@ -501,6 +699,14 @@ func _draw() -> void:
 				else (Color(1.0, 0.7, 0.0) if hp_ratio > 0.25 else Color(1.0, 0.15, 0.15))
 	draw_rect(Rect2(bx, by, bw * hp_ratio, bh), hp_color)
 	draw_rect(Rect2(bx, by, bw, bh), Color(0.2, 0.5, 0.2), false, 1.0)
+
+	# Shield bar (NULLIFIER relic)
+	if _shield_hp > 0:
+		var max_shield := int(GameState.relic_value("start_shield"))
+		var sr := float(_shield_hp) / float(max_shield) if max_shield > 0 else 0.0
+		draw_rect(Rect2(24.0, 155.0, 220.0, 8.0), Color(0.05, 0.1, 0.2))
+		draw_rect(Rect2(24.0, 155.0, 220.0 * sr, 8.0), Color(0.2, 0.6, 1.0))
+		draw_rect(Rect2(24.0, 155.0, 220.0, 8.0), Color(0.3, 0.55, 1.0), false, 1.0)
 
 	# Relic chips (below HP bar)
 	var font := ThemeDB.fallback_font
@@ -536,7 +742,33 @@ func _draw() -> void:
 		var sc: Color = spark["color"]
 		draw_circle(spark["pos"], r, Color(sc.r, sc.g, sc.b, float(spark["life"]) * 0.9))
 
+	# Victory flash
+	if _victory_flash > 0.0:
+		var vf := _victory_flash
+		draw_circle(Vector2(LAUNCH_X, 130), 40.0 + (1.0 - vf) * 200.0, Color(0.0, 1.0, 0.6, vf * 0.35))
+		draw_circle(Vector2(LAUNCH_X, 130), 20.0 + (1.0 - vf) * 120.0, Color(0.0, 1.0, 0.6, vf * 0.2))
+
 	# Damage vignette
 	if _damage_flash > 0.0:
 		var f := _damage_flash
 		draw_rect(Rect2(0, 0, VIEWPORT_W, VIEWPORT_H), Color(1.0, 0.05, 0.05, f * 0.28), false, 28.0)
+
+	# CHIP combo counter
+	if GameState.has_relic("chain_bonus") and _chain_hits > 0:
+		var chain_c := Color(1.0, 0.75, 0.1)
+		var pulse_c := (sin(_time * 8.0) + 1.0) * 0.5
+		draw_string(font, Vector2(VIEWPORT_W - 160.0, 158.0), "CHAIN  ×%d" % _chain_hits,
+			HORIZONTAL_ALIGNMENT_RIGHT, 150.0, 16, Color(chain_c.r, chain_c.g, chain_c.b, 0.7 + pulse_c * 0.3))
+
+	# MOMENTUM indicator
+	if _momentum_bonus_active and GameState.has_relic("momentum_bonus"):
+		var mc := Color(1.0, 0.5, 0.15)
+		draw_string(font, Vector2(VIEWPORT_W - 160.0, 178.0), "MOMENTUM",
+			HORIZONTAL_ALIGNMENT_RIGHT, 150.0, 13, Color(mc.r, mc.g, mc.b, 0.75))
+
+	# AMPLIFY indicator
+	if _amplify_bonus > 0:
+		var ap := (sin(_time * 5.0) + 1.0) * 0.5
+		var ac := Color(0.0, 1.0, 0.85)
+		draw_string(font, Vector2(VIEWPORT_W - 160.0, 198.0), "AMP  +%d" % _amplify_bonus,
+			HORIZONTAL_ALIGNMENT_RIGHT, 150.0, 15, Color(ac.r, ac.g, ac.b, 0.7 + ap * 0.3))

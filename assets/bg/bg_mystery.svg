@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" width="720" height="1280">
+  <rect width="720" height="1280" fill="#060309" />
+  <radialGradient id="mysteryGlow" cx="50%" cy="50%" r="70%">
+    <stop offset="0%" stop-color="#9933FF" stop-opacity="0.15" />
+    <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+  </radialGradient>
+  <rect width="720" height="1280" fill="url(#mysteryGlow)" />
+  <g fill="#9933FF" opacity="0.2">
+    <rect x="40" y="250" width="120" height="8" />
+    <rect x="560" y="400" width="80" height="15" />
+    <rect x="180" y="720" width="300" height="2" />
+    <rect x="100" y="900" width="150" height="6" />
+  </g>
+  <g fill="none" stroke="#9933FF" stroke-width="1" opacity="0.25" stroke-dasharray="30,5">
+    <path d="M 50,150 L 670,150 M 100,1150 L 620,1150" />
+  </g>
+</svg>

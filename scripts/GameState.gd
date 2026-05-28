@@ -18,6 +18,8 @@ var pending_battle_damage := 0
 var reward_choices: Array[Dictionary] = []
 var relics: Array[Dictionary] = []
 var pending_relic: Dictionary = {}
+var shop_choices: Array[Dictionary] = []
+var mystery_event: Dictionary = {}
 
 func start_new_run() -> void:
 	player_hp = player_max_hp
@@ -32,6 +34,8 @@ func start_new_run() -> void:
 	player_deck = ProgramData.starting_deck()
 	relics = []
 	pending_relic = {}
+	shop_choices = []
+	mystery_event = {}
 	_generate_map()
 
 func get_run_duration() -> float:
@@ -104,7 +108,7 @@ func _assign_types() -> void:
 	for i in ROWS * COLS:
 		var node: Dictionary = map_nodes[i]
 		var nt: String = node["type"]
-		if nt not in ["rest", "elite"]:
+		if nt not in ["rest", "elite", "shop", "mystery"]:
 			continue
 		for conn: int in node["connections"]:
 			if conn >= map_nodes.size():
@@ -117,10 +121,12 @@ func _type_pool(row: int) -> Array[String]:
 	var pool: Array[String] = []
 	if row == 0:
 		for _i in COLS: pool.append("combat")
-	elif row <= 7:
+	elif row <= 4:
 		pool = ["combat", "combat", "combat", "rest", "elite"]
+	elif row <= 7:
+		pool = ["combat", "combat", "rest", "elite", "mystery"]
 	else:
-		pool = ["combat", "combat", "rest", "elite", "elite"]
+		pool = ["combat", "rest", "elite", "shop", "mystery"]
 	return pool
 
 func get_current_node() -> Dictionary:
@@ -134,6 +140,12 @@ func enter_node(node_id: int) -> void:
 	match node["type"]:
 		"rest":
 			Transition.fade_to("res://scenes/RestScreen.tscn")
+		"shop":
+			_build_shop_choices()
+			Transition.fade_to("res://scenes/ShopScreen.tscn")
+		"mystery":
+			_pick_mystery_event()
+			Transition.fade_to("res://scenes/MysteryScreen.tscn")
 		_:
 			Transition.fade_to("res://scenes/Main.tscn")
 
@@ -188,6 +200,7 @@ func _apply_pending_relic() -> void:
 	if pending_relic.get("effect") == "max_hp_up":
 		player_max_hp += int(pending_relic.get("value", 0))
 		player_hp = mini(player_max_hp, player_hp + int(pending_relic.get("value", 0)))
+	SoundManager.relic_obtain()
 	pending_relic = {}
 
 func has_relic(effect: String) -> bool:
@@ -203,6 +216,64 @@ func relic_value(effect: String) -> float:
 	return 0.0
 
 func complete_rest_node() -> void:
+	_mark_complete_and_go_map()
+
+func _build_shop_choices() -> void:
+	var deck_ids: Array = player_deck.map(func(p): return p["id"])
+	var pool: Array[Dictionary] = []
+	for p: Dictionary in ProgramData.all():
+		if not deck_ids.has(p["id"]):
+			pool.append(p)
+	pool.shuffle()
+	shop_choices = pool.slice(0, mini(3, pool.size()))
+	if shop_choices.size() < 3:
+		var extras := ProgramData.all().duplicate()
+		extras.shuffle()
+		for p: Dictionary in extras:
+			if shop_choices.size() >= 3:
+				break
+			if not shop_choices.any(func(r): return r["id"] == p["id"]):
+				shop_choices.append(p)
+
+func buy_card(prog: Dictionary, cost: int) -> void:
+	player_deck.append(prog)
+	player_hp = maxi(1, player_hp - cost)
+
+func complete_shop_node() -> void:
+	shop_choices = []
+	_mark_complete_and_go_map()
+
+func _pick_mystery_event() -> void:
+	var events: Array[Dictionary] = [
+		{"id": "cache_hit",  "title": "CACHE HIT",         "flavor": "Recovered data from a compromised sector.",           "effect": "heal",     "value": 22},
+		{"id": "sys_restore","title": "SYSTEM RESTORE",    "flavor": "Full neural backup successfully loaded.",              "effect": "heal_full","value": 0},
+		{"id": "overclock",  "title": "OVERCLOCK SURGE",   "flavor": "Neural pathways expanded beyond normal parameters.",   "effect": "max_hp",   "value": 15},
+		{"id": "rogue_proc", "title": "ROGUE PROCESS",     "flavor": "Hijacked a rogue process. Extracted its payload.",     "effect": "relic",    "value": 0},
+		{"id": "fragment",   "title": "DATA FRAGMENT",     "flavor": "Recovered a lost program fragment from the network.",  "effect": "card",     "value": 0},
+		{"id": "corrupt",    "title": "CORRUPTED SECTOR",  "flavor": "Malicious code injected. Neural damage sustained.",    "effect": "damage",   "value": 18},
+		{"id": "mem_leak",   "title": "MEMORY LEAK",       "flavor": "Critical memory leak detected. Significant damage.",   "effect": "damage",   "value": 26},
+		{"id": "breach",     "title": "FIREWALL BREACH",   "flavor": "Security compromised. Extracted relic before sealing.","effect": "trade",   "value": 15},
+	]
+	events.shuffle()
+	mystery_event = events[0]
+	var relic_ids: Array = relics.map(func(r: Dictionary) -> String: return r["id"])
+	if mystery_event["effect"] == "relic":
+		mystery_event["bonus_relic"] = RelicData.random_relic(relic_ids)
+	elif mystery_event["effect"] == "card":
+		var deck_ids: Array = player_deck.map(func(p): return p["id"])
+		var pool: Array[Dictionary] = []
+		for p: Dictionary in ProgramData.all():
+			if not deck_ids.has(p["id"]):
+				pool.append(p)
+		if pool.is_empty():
+			pool = ProgramData.all().duplicate()
+		pool.shuffle()
+		mystery_event["bonus_card"] = pool[0]
+	elif mystery_event["effect"] == "trade":
+		mystery_event["bonus_relic"] = RelicData.random_relic(relic_ids)
+
+func complete_mystery_node() -> void:
+	mystery_event = {}
 	_mark_complete_and_go_map()
 
 func _mark_complete_and_go_map() -> void:

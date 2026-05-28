@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://mysteryscreen"]
+
+[ext_resource type="Script" path="res://scripts/MysteryScreen.gd" id="1_mysteryscreen"]
+
+[node name="MysteryScreen" type="Node2D"]
+script = ExtResource("1_mysteryscreen")

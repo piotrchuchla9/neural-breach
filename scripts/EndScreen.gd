@@ -2,9 +2,17 @@ extends Node2D
 
 var _time := 0.0
 var _final_duration := 0.0
+var _bg_win_texture: Texture2D = null
+var _bg_lose_texture: Texture2D = null
 
 func _ready() -> void:
 	_final_duration = GameState.get_run_duration()
+	var wp := "res://assets/bg/bg_end_win.svg"
+	var lp := "res://assets/bg/bg_end_lose.svg"
+	if ResourceLoader.exists(wp):
+		_bg_win_texture = load(wp)
+	if ResourceLoader.exists(lp):
+		_bg_lose_texture = load(lp)
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -23,7 +31,11 @@ func _draw() -> void:
 	var ac := Color(0.0, 1.0, 0.55) if won else Color(1.0, 0.15, 0.15)
 
 	# Background
-	draw_rect(Rect2(0, 0, 720, 1280), Color(0.02, 0.0, 0.06))
+	var bg_tex := _bg_win_texture if won else _bg_lose_texture
+	if bg_tex != null:
+		draw_texture(bg_tex, Vector2.ZERO)
+	else:
+		draw_rect(Rect2(0, 0, 720, 1280), Color(0.02, 0.0, 0.06))
 
 	# Scanlines
 	for y in range(0, 1280, 5):

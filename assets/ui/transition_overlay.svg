@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" width="720" height="1280">
+  <rect width="720" height="1280" fill="#000000" />
+  <g fill="#FFFFFF" opacity="0.03">
+    <pattern id="scanline" width="720" height="4" patternUnits="userSpaceOnUse">
+      <rect width="720" height="2" />
+    </pattern>
+    <rect width="720" height="1280" fill="url(#scanline)" />
+  </g>
+</svg>

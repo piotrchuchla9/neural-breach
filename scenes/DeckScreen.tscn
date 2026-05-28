@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://deckscreen"]
+
+[ext_resource type="Script" path="res://scripts/DeckScreen.gd" id="1_deckscreen"]
+
+[node name="DeckScreen" type="Node2D"]
+script = ExtResource("1_deckscreen")

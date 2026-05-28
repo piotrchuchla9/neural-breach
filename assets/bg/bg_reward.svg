@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" width="720" height="1280">
+  <rect width="720" height="1280" fill="#04080F" />
+  <linearGradient id="rewardGlow" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0%" stop-color="#00FFE0" stop-opacity="0.15" />
+    <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+  </linearGradient>
+  <rect width="720" height="1280" fill="url(#rewardGlow)" />
+  <g fill="none" stroke="#00FFE0" opacity="0.2">
+    <line x1="360" y1="200" x2="360" y2="1080" stroke-width="3" stroke-dasharray="20,20" />
+    <line x1="330" y1="300" x2="330" y2="980" stroke-width="1" stroke-dasharray="10,10" />
+    <line x1="390" y1="300" x2="390" y2="980" stroke-width="1" stroke-dasharray="10,10" />
+  </g>
+</svg>

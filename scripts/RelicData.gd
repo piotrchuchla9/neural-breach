@@ -50,6 +50,42 @@ static func all() -> Array[Dictionary]:
 			"effect": "max_hp_up", "value": 25,
 			"color": Color(1.0, 0.4, 0.55),
 		},
+		{
+			"id": "scavenger", "name": "SCAVENGER.dat",
+			"desc": "+2 HP per peg hit",
+			"effect": "heal_on_hit", "value": 2,
+			"color": Color(0.25, 0.95, 0.45),
+		},
+		{
+			"id": "nullifier", "name": "NULLIFIER.dat",
+			"desc": "Start battle: 20 HP shield",
+			"effect": "start_shield", "value": 20,
+			"color": Color(0.2, 0.6, 1.0),
+		},
+		{
+			"id": "resonance", "name": "RESONANCE.dat",
+			"desc": "Fork/Scatter splits +8 DMG",
+			"effect": "fork_bonus", "value": 8,
+			"color": Color(0.55, 1.0, 0.2),
+		},
+		{
+			"id": "chip", "name": "CHIP.dat",
+			"desc": "+1 DMG per peg hit this turn",
+			"effect": "chain_bonus", "value": 1,
+			"color": Color(1.0, 0.75, 0.1),
+		},
+		{
+			"id": "aegis", "name": "AEGIS.dat",
+			"desc": "First enemy attack/battle: 0 DMG",
+			"effect": "first_block", "value": 1,
+			"color": Color(0.7, 0.85, 1.0),
+		},
+		{
+			"id": "momentum", "name": "MOMENTUM.dat",
+			"desc": "Dealt DMG last turn: +8 DMG",
+			"effect": "momentum_bonus", "value": 8,
+			"color": Color(1.0, 0.5, 0.15),
+		},
 	]
 
 static func random_relic(exclude_ids: Array) -> Dictionary:

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" width="720" height="1280">
+  <rect width="720" height="1280" fill="#0A0902" />
+  <radialGradient id="winBurst" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFDD00" stop-opacity="0.25" />
+    <stop offset="50%" stop-color="#FFDD00" stop-opacity="0.05" />
+    <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+  </radialGradient>
+  <circle cx="360" cy="640" r="640" fill="url(#winBurst)" />
+  <g stroke="#FFDD00" stroke-width="2" opacity="0.3" fill="none">
+    <line x1="360" y1="640" x2="160" y2="440" />
+    <line x1="360" y1="640" x2="560" y2="440" />
+    <line x1="360" y1="640" x2="160" y2="840" />
+    <line x1="360" y1="640" x2="560" y2="840" />
+    <circle cx="360" cy="640" r="120" stroke-dasharray="10,10" />
+    <circle cx="360" cy="640" r="240" stroke-dasharray="5,15" />
+  </g>
+</svg>

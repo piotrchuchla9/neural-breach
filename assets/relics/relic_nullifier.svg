@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs><filter id="g"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <g fill="none" stroke="#3399FF" stroke-width="2.5" filter="url(#g)">
+    <circle cx="24" cy="24" r="15" />
+    <line x1="13" y1="35" x2="35" y2="13" stroke-width="3" />
+  </g>
+</svg>
